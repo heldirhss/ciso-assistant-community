@@ -285,13 +285,20 @@ const handleRequest: Handle = async ({ event, resolve }) => {
 			return event.locals.featureflags;
 		});
 
-		return await resolve(event, {
+		const response = await resolve(event, {
 			transformPageChunk: ({ html }) => {
 				return html
 					.replace('%lang%', locale)
 					.replace('%theme%', event.locals.user?.preferences?.ui?.theme ?? '');
 			}
 		});
+
+		// No reverse proxy in front of this app sets anti-clickjacking headers
+		// (see Caddyfile/frontend/Caddyfile), so the SvelteKit app itself must.
+		response.headers.set('X-Frame-Options', 'DENY');
+		response.headers.set('Content-Security-Policy', "frame-ancestors 'none'");
+
+		return response;
 	});
 };
 
